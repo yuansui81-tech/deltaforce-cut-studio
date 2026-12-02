@@ -1,0 +1,10 @@
+# Windows x64; 3.12 is the tested setup with Chinese OCR.
+numpy==2.5.5; python_version >= "3.12"
+numpy>=2.0,<2.5; python_version < "3.12"
+pillow==13.0.0; python_version >= "3.11"
+pillow>=10,<13; python_version < "3.11"
+imageio-ffmpeg==0.8.2
+pyJianYingDraft==0.3.1
+pymediainfo==7.0.1
+comtypes==1.5.0
+winsdk==1.0.0b10; python_version < "3.13"

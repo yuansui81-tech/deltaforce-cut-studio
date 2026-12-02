@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Delta Force kill cut",
-    "description": "Turns Delta Force recordings into kill highlights: reads kill banners, drops assists and AI kills, cuts to the shot that landed, and can emit a JianyingPro draft.",
+    "description": "Edits Delta Force highlights with motion titles, transitions, an original score and sound effects. Exports a finished MP4, cover and editable JianyingPro project.",
     "detail": "docs/DETAIL.md"
   }
 }

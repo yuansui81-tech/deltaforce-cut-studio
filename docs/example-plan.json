@@ -1,0 +1,20 @@
+[
+  {
+    "src": "match",
+    "in": 0,
+    "out": 2.5,
+    "hit_src_time": 1.7,
+    "speed": 1,
+    "short_title": "开场"
+  },
+  {
+    "src": "match",
+    "in": 3,
+    "out": 6,
+    "hit_src_time": 4.8,
+    "speed": 1,
+    "short_title": "收尾",
+    "join": "pre",
+    "join_frames": 8
+  }
+]

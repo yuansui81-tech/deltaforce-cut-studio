@@ -29,6 +29,8 @@ import os
 import re
 import subprocess
 import sys
+from pathlib import Path
+from windows_paths import valid_folder_name
 
 WS = os.environ.get("DELTA_CUT_WORKSPACE") or os.getcwd()
 for _p in (os.path.join(WS, "bin", "py"),):
@@ -104,12 +106,12 @@ async def ocr_text(path, engine):
 
 def extract_band(src, d, band, fps, start, dur, engine):
     name, x, y, w, h = band
+    if not Path(d).resolve().is_relative_to((Path(WS) / "proj/render_tmp").resolve()):
+        raise ValueError("扫描缓存目录超出工作区")
     os.makedirs(d, exist_ok=True)
     for f in os.listdir(d):
-        try:
+        if re.fullmatch(r"f_\d+\.jpg", f):
             os.remove(os.path.join(d, f))
-        except OSError:
-            pass
     pattern = os.path.join(d, "f_%05d.jpg")
     crop = f"crop=iw*{w}:ih*{h}:iw*{x}:ih*{y}"
     pre = f"scale=iw*{UPSCALE}:ih*{UPSCALE}:flags=lanczos," if UPSCALE > 1 else ""
@@ -124,15 +126,21 @@ def extract_band(src, d, band, fps, start, dur, engine):
     if engine == "keyframe":
         cmd += ["-fps_mode", "vfr"]
     cmd += ["-q:v", "2", pattern]
-    subprocess.run(cmd, capture_output=True)
+    result = subprocess.run(cmd, capture_output=True)
+    if result.returncode:
+        raise RuntimeError(result.stderr.decode("utf-8", "replace")[-2000:])
     step = 0.25 if engine == "keyframe" else 1.0 / fps
-    names = sorted(f for f in os.listdir(d) if f.startswith("f_"))
+    names = sorted(f for f in os.listdir(d) if re.fullmatch(r"f_\d+\.jpg", f))
     return [(n, start + i * step) for i, n in enumerate(names)]
 
 
 async def scan_chunk(src, root, band, fps, start, dur, engine):
     """扫一个时间片，返回 (横幅事件, 观战帧时间点, 帧数)。"""
-    eng = OcrEngine.try_create_from_user_profile_languages()
+    languages = [lang for lang in OcrEngine.available_recognizer_languages
+                 if lang.language_tag.lower().startswith("zh")]
+    zh = next((lang for lang in languages if "hans" in lang.language_tag.lower()
+               or lang.language_tag.lower() == "zh-cn"), next(iter(languages), None))
+    eng = OcrEngine.try_create_from_language(zh) if zh else OcrEngine.try_create_from_user_profile_languages()
     if eng is None:
         raise RuntimeError("Windows OCR 不可用（Windows.Media.Ocr 仅 Windows）")
     frames = extract_band(src, os.path.join(root, band[0]), band, fps, start, dur, engine)
@@ -343,7 +351,7 @@ def review_windows(events, audio, spans, suggestions, duration):
 
 def finalize_report(data):
     for name, result in data.items():
-        if name.startswith("_"):
+        if not isinstance(result, dict) or "ocr" not in result:
             continue
         events = annotate(result["ocr"], result["spectate_spans"])
         result["suggest"] = sequences(events, result["dur"], result["spectate_spans"])
@@ -406,6 +414,11 @@ def main():
         print(__doc__); return 2
 
     tag, srcs = argv[0], [a for a in argv[1:] if os.path.exists(a)]
+    for label in [tag, *(band[0] for band in bands)]:
+        if not valid_folder_name(label):
+            print("任务名和扫描区域名须为有效的 Windows 文件夹名"); return 2
+    if fps <= 0 or chunk <= CHUNK_OVERLAP or (jobs is not None and jobs < 1):
+        print("请使用正帧率、正进程数和大于分片重叠长度的 --chunk"); return 2
     missing = [a for a in argv[1:] if not os.path.exists(a)]
     if not srcs:
         print("没有可读的输入文件"); return 2
@@ -518,7 +531,7 @@ def audio_hot(src, wav):
 def print_report(data, missing, tmp):
     lines = []
     for name, v in data.items():
-        if name.startswith("_"):
+        if not isinstance(v, dict) or "ocr" not in v:
             continue
         lines.append(f"\n=== {name}  ({v['dur']:.1f}s, {v['fps']}fps, {v['chunks']} 片, {v['frames']} 帧) ===")
         lines.append(f"  横幅事件 {len(v['ocr'])} 个（含判定）：")

@@ -24,11 +24,11 @@ export const SKILL = {
   description:
     'Use when cutting 《三角洲行动》 Delta Force recordings into kill highlights (「剪出击杀操作」), '
     + 'judging which kill banner is a real kill versus an assist or an AI soldier, finding the shot '
-    + 'that actually caused the kill, rendering a preview, or generating a JianyingPro (剪映) draft. '
-    + 'Ships this machine\'s paths, the user\'s editing taste, the scan/render/draft scripts, and the pitfalls.',
+    + 'that caused the kill, or producing a finished MP4, cover and editable JianyingPro (剪映) draft '
+    + 'with motion titles, transitions, an original score and timed sound effects.',
   whenToUse:
     'User hands over Delta Force DVR clips (e.g. NVIDIA instant-replay files) and asks to cut the kills, '
-    + 'or asks to scan/review/redo a highlight cut, or to land it as a 剪映 draft.',
+    + 'or asks to finish, review or revise a release cut and its matching multi-track 剪映 draft.',
   // 注意：正文在 apply() 里读，不要放在模块作用域——
   // 模块会被 ESM 缓存，放这里会导致改了 SKILL.md 但重载后仍是旧正文。
   // 加载器校验要求 source 必须是字符串（register 只校验 name/description）
